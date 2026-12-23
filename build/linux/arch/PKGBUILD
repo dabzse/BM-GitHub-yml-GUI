@@ -1,0 +1,35 @@
+# Maintainer: Mihaly Nyilas <dr.dabzse@gmail.com>
+pkgname=bm-github-yml-gui
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Lightweight GitHub Actions workflow analyzer, Monaco editor, and pre-push checker"
+arch=('x86_64' 'aarch64')
+url="https://github.com/dabzse/BM-GitHub-yml-GUI"
+license=('AGPL-3.0-or-later')
+depends=('gtk3' 'webkit2gtk-4.1')
+makedepends=('go' 'nodejs' 'npm' 'pkgconf' 'gcc')
+optdepends=(
+  'git: commit, branch, and tag operations'
+  'github-cli: workflow run monitoring, failed-log diagnosis, and secrets checks'
+)
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/BM-GitHub-yml-GUI-${pkgver}"
+  cd frontend
+  npm ci
+  npx tsc --noEmit
+  npm run build
+  cd ..
+  export CGO_ENABLED=1
+  go build -tags production,gtk3 -trimpath -ldflags="-w -s" -o "${pkgname}" .
+}
+
+package() {
+  cd "${srcdir}/BM-GitHub-yml-GUI-${pkgver}"
+  install -Dm755 "${pkgname}" "${pkgdir}/usr/local/bin/${pkgname}"
+  install -Dm644 "build/appicon.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/${pkgname}.png"
+  install -Dm644 "build/linux/desktop" "${pkgdir}/usr/share/applications/${pkgname}.desktop"
+  install -Dm644 "LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

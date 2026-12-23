@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Name=BM GitHub YML GUI
+Comment=Universal GitHub Actions workflow analyzer, editor, and gh CLI GUI
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/bm-github-yml-gui %u
+Terminal=false
+Type=Application
+Icon=bm-github-yml-gui
+Categories=Utility;
+StartupWMClass=bm-github-yml-gui

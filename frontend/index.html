@@ -1,0 +1,703 @@
+<!DOCTYPE  html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/appicon.png">
+    <title>BM GitHub YML GUI</title>
+    <meta name="author" content="Mihaly Nyilas, @dabzse">
+    <meta name="description" content="BM GitHub YML GUI - GitHub Actions Workflow Generator">
+</head>
+
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="topbar-row">
+                <div class="brand">
+                    <svg class="brand-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                        <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1.2" />
+                        <path d="M7 5.5h6l3.5 3.5V18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z" fill="var(--bg-surface)" stroke="var(--text-muted)" stroke-width="1.2" />
+                        <path d="M8.5 9h5M8.5 11.5h3.5" stroke="var(--text-muted)" stroke-width="1.2" stroke-linecap="round" />
+                        <path d="M7 14.5h3.2c1 0 1.4 1.6 2.5 1.6H15" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" />
+                        <circle cx="7" cy="14.5" r="1.4" fill="var(--accent)" />
+                        <circle cx="15" cy="14.5" r="1.4" fill="var(--accent)" />
+                        <path d="M17 13.5l3 1.2v2.4c0 1.7-1.2 3-3 3.7-1.8-.7-3-2-3-3.7v-2.4l3-1.2Z" fill="var(--ok)" />
+                        <path d="M15.8 17l.9.9 1.7-1.8" fill="none" stroke="var(--accent-text)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span class="brand-title">BM GitHub YML GUI</span>
+                </div>
+
+                <div class="toolbar" role="toolbar" aria-label="Project and workflow actions">
+                    <fieldset class="toolbar-group" aria-label="Project">
+                        <button type="button" id="btn-pick-folder" class="btn btn-primary"
+                            data-i18n="toolbar.openFolder" data-i18n-title="toolbar.openFolder.title"
+                            title="Choose project folder">
+                            Open Folder…
+                        </button>
+                        <button type="button" id="btn-refresh" class="btn"
+                            data-i18n="toolbar.refresh" data-i18n-title="toolbar.refresh.title"
+                            title="Re-scan project and workflows">
+                            Refresh
+                        </button>
+                    </fieldset>
+
+                    <hr aria-orientation="vertical" class="toolbar-sep" />
+
+                    <fieldset class="toolbar-group" aria-label="Workflow file">
+                        <button type="button" id="btn-save" class="btn btn-accent" aria-disabled="true"
+                            data-i18n="toolbar.save" data-i18n-title="toolbar.save.title"
+                            title="Save focused workflow (Ctrl+S)">
+                            Save
+                        </button>
+                        <button type="button" id="btn-check-uses" class="btn"
+                            data-i18n="toolbar.check" data-i18n-title="toolbar.check.title"
+                            title="Run actionlint + remote uses/action.yml check">
+                            Check
+                        </button>
+                    </fieldset>
+
+                    <hr aria-orientation="vertical" class="toolbar-sep" />
+
+                    <fieldset class="toolbar-group" aria-label="Layout panels and settings">
+                        <button type="button" id="btn-toggle-left" class="btn btn-toggle btn-icon" aria-pressed="true"
+                            data-i18n-title="toolbar.toggleLeft.title" data-i18n-aria-label="toolbar.toggleLeft.title"
+                            title="Toggle Primary Side Bar (Ctrl+B)" aria-label="Toggle Primary Side Bar (Ctrl+B)">
+                            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+                                <rect x="2.5" y="3.5" width="4" height="9" rx="0.5" fill="currentColor" />
+                            </svg>
+                        </button>
+                        <button type="button" id="btn-toggle-terminal" class="btn btn-toggle btn-icon" aria-pressed="false"
+                            data-i18n-title="toolbar.toggleTerminal.title" data-i18n-aria-label="toolbar.toggleTerminal.title"
+                            title="Toggle Bottom Terminal Panel (Ctrl+J)" aria-label="Toggle Bottom Terminal Panel (Ctrl+J)">
+                            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+                                <rect x="2.5" y="9" width="11" height="3.5" rx="0.5" fill="currentColor" />
+                            </svg>
+                        </button>
+                        <button type="button" id="btn-toggle-right" class="btn btn-toggle btn-icon" aria-pressed="true"
+                            data-i18n-title="toolbar.toggleRight.title" data-i18n-aria-label="toolbar.toggleRight.title"
+                            title="Toggle Secondary Side Bar (Alt+I)" aria-label="Toggle Secondary Side Bar (Alt+I)">
+                            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+                                <rect x="9.5" y="3.5" width="4" height="9" rx="0.5" fill="currentColor" />
+                            </svg>
+                        </button>
+                        <button type="button" id="btn-toggle-split" class="btn btn-toggle" aria-pressed="false"
+                            data-i18n="toolbar.split" data-i18n-title="toolbar.split.title"
+                            title="Show two YAML files side-by-side">
+                            Split 2x
+                        </button>
+                        <button type="button" id="btn-settings" class="btn"
+                            data-i18n="toolbar.settings" data-i18n-title="toolbar.settings.title"
+                            title="Language, theme, colors &amp; font settings (Ctrl+,)">
+                            Settings
+                        </button>
+                        <button type="button" id="btn-about" class="btn"
+                            data-i18n="toolbar.about" data-i18n-title="toolbar.about.title"
+                            title="About BM GitHub YML GUI">
+                            About
+                        </button>
+                    </fieldset>
+                </div>
+
+                <output id="status-pill" class="status-pill" aria-live="polite" data-i18n="status.ready">
+                    Ready
+                </output>
+            </div>
+
+            <form id="open-path-form" class="path-form" autocomplete="off">
+                <label class="path-label" for="path-input" data-i18n="path.label">Project Path</label>
+                <input id="path-input" class="path-input" type="text" list="recent-projects-list"
+                    data-i18n-placeholder="path.placeholder"
+                    placeholder="/path/to/project" aria-label="Project folder path" />
+                <datalist id="recent-projects-list"></datalist>
+                <button type="submit" class="btn btn-open-path" data-i18n="path.open" data-i18n-title="path.open.title"
+                    title="Open typed project path">
+                    Open
+                </button>
+            </form>
+        </header>
+
+        <div id="workspace" class="workspace">
+            <aside id="left-sidebar" class="sidebar" aria-label="Project overview and files">
+                <section class="panel-section" aria-labelledby="heading-project">
+                    <div class="section-header">
+                        <h2 id="heading-project" data-i18n="sidebar.projectAnalysis">Project Analysis</h2>
+                        <span id="project-name-badge" class="badge badge-muted" data-i18n="sidebar.none">
+                            None
+                        </span>
+                    </div>
+                    <div id="project-analysis" class="analysis-body">
+                        <p class="empty-hint" data-i18n="sidebar.analysisHint">
+                            Open a project directory to analyze its stack, git state, and
+                            workflows.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="panel-section" aria-labelledby="heading-workflows">
+                    <div class="section-header">
+                        <h2 id="heading-workflows" data-i18n="sidebar.workflows">Workflows</h2>
+                        <span id="workflows-count" class="badge">0</span>
+                    </div>
+                    <div class="quick-create-row">
+                        <button type="button" id="btn-create-ci" class="btn btn-sm">
+                            + ci.yml
+                        </button>
+                        <button type="button" id="btn-create-release" class="btn btn-sm">
+                            + release.yml
+                        </button>
+                        <button type="button" id="btn-create-both" class="btn btn-sm" data-i18n="sidebar.both">
+                            + Both
+                        </button>
+                        <button type="button" id="btn-create-custom" class="btn btn-sm" data-i18n="sidebar.custom">
+                            + Custom…
+                        </button>
+                    </div>
+                    <ul id="workflows-list" class="item-list" aria-label="GitHub workflows"></ul>
+                </section>
+
+                <section class="panel-section tree-section" aria-labelledby="heading-explorer">
+                    <div class="section-header">
+                        <h2 id="heading-explorer" data-i18n="sidebar.projectFiles">Project Files</h2>
+                        <span class="badge badge-muted" data-i18n="sidebar.context">Context</span>
+                    </div>
+                    <div id="project-tree" class="tree-container" role="tree" aria-label="Project files"></div>
+                </section>
+            </aside>
+
+            <main class="editor-pane" aria-label="Editor">
+                <div class="tabs-bar">
+                    <div id="editor-tablist" class="tablist" role="tablist" aria-label="Open files"></div>
+                </div>
+
+                <div id="editor-meta" class="editor-meta">
+                    <span id="active-file-path" class="active-file-path" data-i18n="editor.noFile">
+                        No file open
+                    </span>
+                    <div class="editor-meta-right">
+                        <span id="active-file-kind" class="badge badge-muted">—</span>
+                        <span id="yaml-valid-badge" class="badge badge-muted">—</span>
+                    </div>
+                </div>
+
+                <section id="workflow-offer-banner" class="offer-banner" hidden aria-label="Workflow setup suggestion">
+                    <div class="offer-text">
+                        <strong id="offer-title">Missing workflow files</strong>
+                        <span id="offer-desc"></span>
+                    </div>
+                    <div class="offer-actions">
+                        <button type="button" id="btn-offer-both" class="btn btn-sm btn-primary" data-i18n="offer.createBoth">
+                            Create both
+                        </button>
+                        <button type="button" id="btn-offer-ci" class="btn btn-sm">
+                            + ci.yml
+                        </button>
+                        <button type="button" id="btn-offer-release" class="btn btn-sm">
+                            + release.yml
+                        </button>
+                        <button type="button" id="btn-offer-dismiss" class="btn btn-sm" aria-label="Dismiss suggestion" data-i18n="offer.dismiss">
+                            Dismiss
+                        </button>
+                    </div>
+                </section>
+
+                <div id="editor-empty" class="editor-empty">
+                    <div class="empty-card">
+                        <h3 data-i18n="editor.emptyTitle">Select or create a workflow</h3>
+                        <p data-i18n="editor.emptyDesc">
+                            Open any repository folder to inspect its tech stack, git/gh status, and .github/workflows/*.yml files.
+                        </p>
+                        <div class="empty-actions">
+                            <button type="button" id="btn-empty-both" class="btn btn-primary" data-i18n="editor.createBoth">
+                                Create both (ci.yml + release.yml)
+                            </button>
+                            <button type="button" id="btn-empty-ci" class="btn" data-i18n="editor.createCI">
+                                Create .github/workflows/ci.yml
+                            </button>
+                            <button type="button" id="btn-empty-release" class="btn" data-i18n="editor.createRelease">
+                                Create .github/workflows/release.yml
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="editor-container" class="editor-container" hidden>
+                    <div id="editor-split" class="editor-split">
+                        <div id="editor-primary-pane" class="split-pane is-focused">
+                            <div id="monaco-host" class="monaco-host" aria-label="Primary YAML editor"></div>
+                        </div>
+                        <div id="editor-secondary-pane" class="split-pane" hidden>
+                            <div class="split-pane-header">
+                                <select id="secondary-file-select" class="split-select"
+                                    aria-label="Secondary pane file"></select>
+                                <div class="split-pane-actions">
+                                    <span id="secondary-valid-badge" class="badge badge-muted">
+                                        —
+                                    </span>
+                                    <button type="button" id="btn-close-split" class="btn btn-sm"
+                                        title="Close side-by-side pane" aria-label="Close side-by-side pane">
+                                        ×
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="monaco-host-secondary" class="monaco-host" aria-label="Secondary YAML editor">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <aside id="right-inspector" class="inspector" aria-label="Workflow tools">
+                <div class="side-tabs" role="tablist" aria-label="Right panel views">
+                    <button type="button" id="rtab-inspector" class="side-tab-btn" role="tab" aria-selected="true" data-i18n="inspector.tab.inspector">
+                        Inspector
+                    </button>
+                    <button type="button" id="rtab-check" class="side-tab-btn" role="tab" aria-selected="false" data-i18n="inspector.tab.check">
+                        Check
+                    </button>
+                    <button type="button" id="rtab-runs" class="side-tab-btn" role="tab" aria-selected="false" data-i18n="inspector.tab.runs">
+                        Git &amp; Runs
+                    </button>
+                </div>
+
+                <section id="rpanel-inspector" class="panel-section inspector-section" role="tabpanel"
+                    aria-labelledby="rtab-inspector">
+                    <div class="section-header">
+                        <h2 data-i18n="inspector.title">Workflow Inspector</h2>
+                        <span id="inspector-uses-count" class="badge">0 uses</span>
+                    </div>
+                    <div id="inspector-body" class="inspector-body">
+                        <p class="empty-hint" data-i18n="inspector.emptyHint">
+                            Open a workflow YAML file to inspect triggers, jobs, and uses: actions.
+                        </p>
+                    </div>
+                </section>
+
+                <section id="rpanel-check" class="panel-section inspector-section" role="tabpanel"
+                    aria-labelledby="rtab-check" hidden>
+                    <div class="section-header">
+                        <h2 data-i18n="check.title">Pre-Push Checker</h2>
+                        <span id="check-summary-badge" class="badge badge-muted" data-i18n="check.notRun">
+                            Not run
+                        </span>
+                    </div>
+                    <div class="quick-create-row">
+                        <button type="button" id="btn-run-check" class="btn btn-sm btn-primary" data-i18n="check.current">
+                            Check Current
+                        </button>
+                        <button type="button" id="btn-check-all" class="btn btn-sm" data-i18n="check.all">
+                            Check All YML
+                        </button>
+                    </div>
+                    <div id="check-body" class="inspector-body">
+                        <p class="empty-hint" data-i18n="check.emptyHint">
+                            Runs embedded actionlint and verifies every uses: tag and with: input against action.yml.
+                        </p>
+                    </div>
+                </section>
+
+                <section id="rpanel-runs" class="panel-section inspector-section" role="tabpanel"
+                    aria-labelledby="rtab-runs" hidden>
+                    <div class="section-header">
+                        <h2 data-i18n="runs.title">Git &amp; Actions Runs</h2>
+                        <span id="git-branch-badge" class="badge badge-muted">—</span>
+                    </div>
+
+                    <div id="gh-auth-banner" class="gh-auth-banner is-unknown">
+                        <div class="gh-auth-row">
+                            <span class="kv-label" data-i18n="runs.ghAccountLabel">gh account</span>
+                            <div class="gh-auth-controls">
+                                <span id="gh-auth-badge" class="badge badge-muted">—</span>
+                                <button type="button" id="btn-gh-manage" class="btn btn-sm" aria-expanded="false"
+                                    data-i18n="runs.ghManage">
+                                    Switch / Add
+                                </button>
+                            </div>
+                        </div>
+                        <div id="gh-auth-detail" class="gh-auth-detail" data-i18n="runs.ghUnknown">
+                            Open a project to check GitHub CLI (gh) authentication.
+                        </div>
+                        <div id="gh-switch-row" class="gh-switch-row" hidden>
+                            <select id="gh-account-select" class="compact-input" aria-label="Switch gh account"></select>
+                            <button type="button" id="btn-gh-switch" class="btn btn-sm btn-primary" data-i18n="runs.ghSwitch">
+                                Switch
+                            </button>
+                        </div>
+                        <div id="gh-manage-panel" class="gh-manage-panel" hidden>
+                            <div class="gh-manage-title" data-i18n="runs.ghAddTitle">Add or switch gh account</div>
+                            <div class="tag-push-row">
+                                <input id="gh-pat-input" class="compact-input" type="password"
+                                    placeholder="ghp_... (Token with repo, workflow)"
+                                    data-i18n-placeholder="runs.ghTokenPlaceholder"
+                                    aria-label="GitHub Personal Access Token" />
+                                <button type="button" id="btn-gh-pat-login" class="btn btn-sm" data-i18n="runs.ghTokenLogin">
+                                    Login
+                                </button>
+                            </div>
+                            <div class="gh-auth-detail" data-i18n="runs.ghBrowserHint">
+                                Or run `gh auth login` in your system terminal (browser OAuth), then click Refresh Status:
+                            </div>
+                            <div class="quick-create-row quick-create-row-flush">
+                                <button type="button" id="btn-gh-copy-login" class="btn btn-sm" data-i18n="runs.ghCopyLogin">
+                                    Copy: gh auth login
+                                </button>
+                                <button type="button" id="btn-gh-refresh-auth" class="btn btn-sm" data-i18n="runs.ghRefreshStatus">
+                                    Refresh Status
+                                </button>
+                                <button type="button" id="btn-gh-auth-term" class="btn btn-sm" data-i18n="runs.ghCheckTerm">
+                                    Check gh auth status
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="inspector-card inspector-card-spaced">
+                        <h3 data-i18n="runs.commitSection">Commit, Push &amp; Tag</h3>
+                        <div id="git-ops-status" class="empty-hint" data-i18n="runs.gitHint">
+                            Open a git repository to commit &amp; push workflows.
+                        </div>
+                        <input id="commit-msg-input" class="compact-input" type="text"
+                            value="ci: update GitHub Actions workflows" aria-label="Commit message" />
+                        <div class="quick-create-row quick-create-row-flush">
+                            <button type="button" id="btn-check-commit" class="btn btn-sm btn-primary" data-i18n="runs.checkCommit">
+                                Check &amp; Commit
+                            </button>
+                            <button type="button" id="btn-git-push" class="btn btn-sm" data-i18n="runs.pushBranch">
+                                Push Branch
+                            </button>
+                        </div>
+                        <div class="tag-push-row">
+                            <input id="tag-name-input" class="compact-input" type="text" placeholder="v0.1.0"
+                                aria-label="Release tag name" />
+                            <button type="button" id="btn-push-tag" class="btn btn-sm" data-i18n="runs.pushTag">
+                                Push Tag
+                            </button>
+                        </div>
+                        <pre id="git-op-output" class="op-output" hidden></pre>
+                    </div>
+
+                    <details class="runs-tips-box">
+                        <summary class="runs-tips-summary" data-i18n="runs.tipsTitle">
+                            Tag push &amp; run monitoring tips
+                        </summary>
+                        <ul class="runs-tips-list">
+                            <li data-i18n="runs.tip1">Push to remote origin with a v*.*.* tag (e.g. v0.1.0) to trigger .github/workflows/release.yml across all platforms.</li>
+                            <li data-i18n="runs.tip2">Requires gh CLI login (gh auth login) matching the target repository account shown above.</li>
+                            <li data-i18n="runs.tip3">After pushing, GitHub Actions takes 1-3s to register the run — enable Watch (5s) or click Refresh.</li>
+                            <li data-i18n="runs.tip4">Click Steps on a run to follow live jobs/steps, or Diagnose / Rerun if a job fails.</li>
+                        </ul>
+                    </details>
+
+                    <div class="section-header">
+                        <h2 data-i18n="runs.workflowRuns">Workflow Runs (gh)</h2>
+                        <div class="quick-create-row quick-create-row-flush">
+                            <button type="button" id="btn-watch-runs" class="btn btn-sm btn-toggle" aria-pressed="false"
+                                title="Auto-refresh every 5s" data-i18n="runs.watch">
+                                Watch
+                            </button>
+                            <button type="button" id="btn-refresh-runs" class="btn btn-sm" data-i18n="runs.refresh">
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div id="runs-body" class="inspector-body">
+                        <p class="empty-hint" data-i18n="runs.emptyHint">
+                            Click Refresh to load recent runs via gh run list.
+                        </p>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        <section id="bottom-terminal" class="bottom-terminal" hidden aria-label="Terminal">
+            <div class="terminal-header">
+                <div class="terminal-title-group">
+                    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                        <path d="M2.5 4l4 4-4 4M8 12h5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <strong data-i18n="terminal.title">Terminal</strong>
+                    <span id="terminal-cwd" class="badge badge-muted" data-i18n="terminal.noProject">No project opened</span>
+                </div>
+                <div class="terminal-actions">
+                    <button type="button" id="btn-term-push-tags" class="btn btn-sm btn-term-action"
+                        data-i18n-title="terminal.pushTags.title" title="Push all local tags to remote (git push --tags)">
+                        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                            <path d="M2 7.5V2.8A.8.8 0 0 1 2.8 2h4.7l6.2 6.2a1 1 0 0 1 0 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L2 7.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                            <circle cx="5.2" cy="5.2" r="1" fill="currentColor" />
+                        </svg>
+                        <span data-i18n="terminal.pushTags">git push --tags</span>
+                    </button>
+                    <button type="button" class="btn btn-sm" data-term-cmd="git status">git status</button>
+                    <button type="button" class="btn btn-sm" data-term-cmd="git tag -l --sort=-creatordate">git tag</button>
+                    <button type="button" id="btn-term-clear" class="btn btn-sm" data-i18n="terminal.clear">Clear</button>
+                    <button type="button" id="btn-term-close" class="btn btn-sm"
+                        data-i18n-title="terminal.close.title" title="Close Terminal Panel (Ctrl+J)" aria-label="Close Terminal Panel">
+                        ×
+                    </button>
+                </div>
+            </div>
+            <pre id="terminal-output" class="terminal-output"></pre>
+            <form id="terminal-form" class="terminal-form" autocomplete="off">
+                <span class="terminal-prompt" aria-hidden="true">$</span>
+                <input id="terminal-input" class="terminal-input" type="text"
+                    data-i18n-placeholder="terminal.placeholder"
+                    placeholder="Run command in opened project (e.g. git push --tags, git status)..."
+                    aria-label="Terminal command input" />
+                <button type="submit" class="btn btn-sm btn-primary" data-i18n="terminal.run">Run</button>
+            </form>
+        </section>
+
+        <footer class="bottom-bar" aria-label="Status and terminal controls">
+            <button type="button" id="btn-bottom-terminal" class="bottom-bar-btn" aria-pressed="false"
+                data-i18n-title="toolbar.toggleTerminal.title" title="Toggle Bottom Terminal Panel (Ctrl+J)">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M2.5 4l4 4-4 4M8 12h5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span data-i18n="terminal.title">Terminal</span>
+            </button>
+            <button type="button" id="btn-bottom-push-tags" class="bottom-bar-btn"
+                data-i18n-title="terminal.pushTags.title" title="Push all local tags to remote (git push --tags)">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                    <path d="M2 7.5V2.8A.8.8 0 0 1 2.8 2h4.7l6.2 6.2a1 1 0 0 1 0 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L2 7.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                    <circle cx="5.2" cy="5.2" r="1" fill="currentColor" />
+                </svg>
+                <span data-i18n="terminal.pushTags">git push --tags</span>
+            </button>
+        </footer>
+    </div>
+
+    <dialog id="new-workflow-dialog" class="modal-dialog" aria-labelledby="new-wf-title">
+        <form method="dialog" id="new-workflow-form" class="modal-form">
+            <h3 id="new-wf-title" data-i18n="dialog.newWf.title">Create Workflow File</h3>
+            <label class="modal-label" for="new-wf-name">
+                Filename inside
+                <code>.github/workflows/</code>
+            </label>
+            <input id="new-wf-name" class="modal-input" type="text" required placeholder="e.g. lint.yml"
+                pattern="^[A-Za-z0-9._-]+\.(yml|yaml)$" />
+            <p class="modal-hint">
+                Must end with
+                <code>.yml</code>
+                or
+                <code>.yaml</code>
+                .
+            </p>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-new-wf" class="btn" data-i18n="dialog.newWf.cancel">
+                    Cancel
+                </button>
+                <button type="submit" class="btn btn-primary" data-i18n="dialog.newWf.create">Create</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="confirm-dirty-dialog" class="modal-dialog" aria-labelledby="confirm-dirty-title">
+        <div class="modal-form">
+            <h3 id="confirm-dirty-title" data-i18n="dialog.dirty.title">Unsaved Changes</h3>
+            <p id="confirm-dirty-msg" class="modal-hint"></p>
+            <div class="modal-actions">
+                <button type="button" id="btn-dirty-cancel" class="btn" data-i18n="dialog.dirty.cancel">
+                    Cancel
+                </button>
+                <button type="button" id="btn-dirty-discard" class="btn" data-i18n="dialog.dirty.discard">
+                    Discard
+                </button>
+                <button type="button" id="btn-dirty-save" class="btn btn-primary" data-i18n="dialog.dirty.save">
+                    Save
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="settings-dialog" class="modal-dialog modal-dialog-wide" aria-labelledby="settings-title">
+        <form method="dialog" id="settings-form" class="modal-form">
+            <h3 id="settings-title" data-i18n="settings.title">Settings</h3>
+
+            <fieldset class="settings-section">
+                <legend data-i18n="settings.language">Language</legend>
+                <label class="settings-row" for="set-language">
+                    <span data-i18n="settings.language.label">Interface language</span>
+                    <select id="set-language" class="modal-input"></select>
+                </label>
+                <p class="modal-hint" data-i18n="settings.language.hint">
+                    Translations are loaded from the langs/ folder (.json).
+                </p>
+            </fieldset>
+
+            <fieldset class="settings-section">
+                <legend data-i18n="settings.theme">Theme</legend>
+                <label class="settings-row" for="set-theme-preset">
+                    <span data-i18n="settings.themePreset">Theme preset</span>
+                    <select id="set-theme-preset" class="modal-input"></select>
+                </label>
+                <label class="settings-check" for="set-custom-colors">
+                    <input id="set-custom-colors" type="checkbox" />
+                    <span data-i18n="settings.overrideColors">Override with custom colors</span>
+                </label>
+                <div id="custom-colors-grid" class="color-grid">
+                    <label class="color-field" for="set-col-canvas">
+                        <span data-i18n="settings.color.window">Window</span>
+                        <input id="set-col-canvas" type="color" />
+                    </label>
+                    <label class="color-field" for="set-col-surface">
+                        <span data-i18n="settings.color.panels">Panels</span>
+                        <input id="set-col-surface" type="color" />
+                    </label>
+                    <label class="color-field" for="set-col-editor">
+                        <span data-i18n="settings.color.editor">Editor</span>
+                        <input id="set-col-editor" type="color" />
+                    </label>
+                    <label class="color-field" for="set-col-text">
+                        <span data-i18n="settings.color.text">Text</span>
+                        <input id="set-col-text" type="color" />
+                    </label>
+                    <label class="color-field" for="set-col-border">
+                        <span data-i18n="settings.color.border">Border</span>
+                        <input id="set-col-border" type="color" />
+                    </label>
+                    <label class="color-field" for="set-col-accent">
+                        <span data-i18n="settings.color.accent">Accent</span>
+                        <input id="set-col-accent" type="color" />
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="settings-section">
+                <legend data-i18n="settings.typography">Typography</legend>
+                <div class="settings-row">
+                    <label for="set-ui-font-select" data-i18n="settings.uiFont">UI font family</label>
+                    <select id="set-ui-font-select" class="modal-input">
+                        <option value='system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'>
+                            System Default
+                        </option>
+                        <option value='"Inter", system-ui, sans-serif'>Inter</option>
+                        <option value='"Ubuntu", "Noto Sans", sans-serif'>Ubuntu</option>
+                        <option value='"Cantarell", system-ui, sans-serif'>
+                            Cantarell (GNOME)
+                        </option>
+                        <option value='"Noto Sans", system-ui, sans-serif'>
+                            Noto Sans
+                        </option>
+                        <option value='"DejaVu Sans", sans-serif'>DejaVu Sans</option>
+                        <option value='"Segoe UI", system-ui, sans-serif'>
+                            Segoe UI
+                        </option>
+                        <option value="__custom__" data-i18n="settings.customFont">Custom (type font name)…</option>
+                    </select>
+                    <input id="set-ui-font-custom" class="modal-input" type="text" hidden
+                        aria-label="Custom UI font family"
+                        placeholder='Type installed font name, e.g. "IBM Plex Sans", sans-serif' />
+                </div>
+                <label class="settings-row" for="set-ui-size">
+                    <span>
+                        <span data-i18n="settings.uiSize">UI font size</span> (
+                        <output id="set-ui-size-out">13</output>
+                        px)
+                    </span>
+                    <input id="set-ui-size" type="range" min="11" max="18" step="1" />
+                </label>
+                <div class="settings-row">
+                    <label for="set-editor-font-select" data-i18n="settings.editorFont">Editor font family</label>
+                    <select id="set-editor-font-select" class="modal-input">
+                        <option
+                            value='ui-monospace, "Cascadia Code", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace'>
+                            System Monospace
+                        </option>
+                        <option value='"JetBrains Mono", monospace'>
+                            JetBrains Mono
+                        </option>
+                        <option value='"Fira Code", monospace'>Fira Code</option>
+                        <option value='"Cascadia Code", monospace'>Cascadia Code</option>
+                        <option value='"Ubuntu Mono", monospace'>Ubuntu Mono</option>
+                        <option value='"DejaVu Sans Mono", monospace'>
+                            DejaVu Sans Mono
+                        </option>
+                        <option value='"Liberation Mono", monospace'>
+                            Liberation Mono
+                        </option>
+                        <option value='"Source Code Pro", monospace'>
+                            Source Code Pro
+                        </option>
+                        <option value='"Hack", monospace'>Hack</option>
+                        <option value="__custom__" data-i18n="settings.customFont">Custom (type font name)…</option>
+                    </select>
+                    <input id="set-editor-font-custom" class="modal-input" type="text" hidden
+                        aria-label="Custom editor font family"
+                        placeholder='Type installed font name, e.g. "Iosevka", monospace' />
+                </div>
+                <label class="settings-row" for="set-editor-size">
+                    <span>
+                        <span data-i18n="settings.editorSize">Editor font size</span> (
+                        <output id="set-editor-size-out">13</output>
+                        px)
+                    </span>
+                    <input id="set-editor-size" type="range" min="10" max="26" step="1" />
+                </label>
+            </fieldset>
+
+            <div class="modal-actions">
+                <button type="button" id="btn-settings-reset" class="btn" data-i18n="settings.reset">
+                    Reset Defaults
+                </button>
+                <button type="submit" id="btn-settings-close" class="btn btn-primary" data-i18n="settings.done">
+                    Done
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="about-dialog" class="modal-dialog modal-dialog-wide" aria-labelledby="about-title">
+        <div class="modal-form">
+            <div class="about-header">
+                <svg class="about-logo" viewBox="0 0 24 24" width="38" height="38" aria-hidden="true">
+                    <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1.2" />
+                    <path d="M7 5.5h6l3.5 3.5V18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z" fill="var(--bg-surface)" stroke="var(--text-muted)" stroke-width="1.2" />
+                    <path d="M8.5 9h5M8.5 11.5h3.5" stroke="var(--text-muted)" stroke-width="1.2" stroke-linecap="round" />
+                    <path d="M7 14.5h3.2c1 0 1.4 1.6 2.5 1.6H15" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" />
+                    <circle cx="7" cy="14.5" r="1.4" fill="var(--accent)" />
+                    <circle cx="15" cy="14.5" r="1.4" fill="var(--accent)" />
+                    <path d="M17 13.5l3 1.2v2.4c0 1.7-1.2 3-3 3.7-1.8-.7-3-2-3-3.7v-2.4l3-1.2Z" fill="var(--ok)" />
+                    <path d="M15.8 17l.9.9 1.7-1.8" fill="none" stroke="var(--accent-text)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <div>
+                    <h3 id="about-title">BM GitHub YML GUI</h3>
+                    <p class="about-subtitle">
+                        <span data-i18n="about.subtitle.line1">Lightweight GitHub Actions workflow analyzer,</span><br />
+                        <span data-i18n="about.subtitle.line2">Monaco editor and pre-push uses: checker.</span>
+                    </p>
+                </div>
+            </div>
+
+            <dl class="about-list">
+                <div class="about-row">
+                    <dt data-i18n="about.author">Author</dt>
+                    <dd>Mihaly Nyilas (<code>dr.dabzse@gmail.com</code>)</dd>
+                </div>
+                <div class="about-row">
+                    <dt data-i18n="about.license">License</dt>
+                    <dd>GNU AGPL-3.0-or-later / Commercial Dual License (© 2026)</dd>
+                </div>
+                <div class="about-row">
+                    <dt data-i18n="about.stack">Stack</dt>
+                    <dd>Go 1.26 · Wails v3 · Monaco Editor · actionlint · gh CLI</dd>
+                </div>
+                <div class="about-row">
+                    <dt data-i18n="about.shortcuts">Shortcuts</dt>
+                    <dd><code>Ctrl+S</code> Save · <code>Ctrl+B</code> Left · <code>Ctrl+J</code> Terminal · <code>Alt+I</code> Right · <code>Ctrl+,</code> Settings</dd>
+                </div>
+            </dl>
+
+            <div class="modal-actions">
+                <button type="button" id="btn-about-source" class="btn" data-i18n="about.sourceCode">Source Code ↗</button>
+                <button type="button" id="btn-about-license" class="btn" data-i18n="about.agpl">AGPL-3.0 License ↗</button>
+                <button type="button" id="btn-about-close" class="btn btn-primary" data-i18n="about.close">Close</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

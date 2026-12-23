@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            go-tags: production,gtk3
+            ldflags: -w -s
+            artifact-name: linux-amd64
+          - os: windows-latest
+            go-tags: production
+            ldflags: -w -s -H windowsgui
+            artifact-name: windows-amd64
+          - os: macos-latest
+            go-tags: production
+            ldflags: -w -s
+            artifact-name: darwin-arm64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Linux GTK3 & WebKit2GTK dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config gcc libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Install and build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run build
+
+      - name: Run Go tests
+        run: go test -tags "${{ matrix.go-tags }}" -v ./...
+
+      - name: Determine release version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0.dev${GITHUB_RUN_NUMBER:-1}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and package release artifacts
+        shell: bash
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          mkdir -p bin dist/release
+
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            go build -tags "${{ matrix.go-tags }}" -trimpath -ldflags="${{ matrix.ldflags }}" -o "bin/bm-github-yml-gui" .
+
+            # Universal Linux .tar.xz bundle
+            TAR_ROOT="bm-github-yml-gui-${VERSION}-linux-amd64"
+            STAGE="dist/tarstage/${TAR_ROOT}"
+            mkdir -p "${STAGE}"
+            cp "bin/bm-github-yml-gui" "${STAGE}/bm-github-yml-gui"
+            cp "build/linux/desktop" "${STAGE}/bm-github-yml-gui.desktop"
+            cp "build/appicon.png" "${STAGE}/bm-github-yml-gui.png"
+            cp "build/linux/arch/PKGBUILD" "${STAGE}/PKGBUILD"
+            cp "LICENSE" "README.md" "README_hu.md" "${STAGE}/"
+            tar -cJf "dist/release/${TAR_ROOT}.tar.xz" -C "dist/tarstage" "${TAR_ROOT}"
+
+            # Native .deb (Debian/Linux Mint/Ubuntu), .rpm (Fedora), and .pkg.tar.zst (Arch Linux)
+            go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+            NFPM_BIN="$(go env GOPATH)/bin/nfpm"
+            sed "s/^version:.*/version: \"${VERSION}\"/" build/linux/nfpm/nfpm.yaml > /tmp/nfpm.yaml
+            export GOARCH=amd64
+            "${NFPM_BIN}" package -f /tmp/nfpm.yaml -p deb -t dist/release
+            "${NFPM_BIN}" package -f /tmp/nfpm.yaml -p rpm -t dist/release
+            "${NFPM_BIN}" package -f /tmp/nfpm.yaml -p archlinux -t dist/release
+          elif [ "${{ runner.os }}" = "Windows" ]; then
+            go build -tags "${{ matrix.go-tags }}" -trimpath -ldflags="${{ matrix.ldflags }}" -o "dist/release/bm-github-yml-gui-${VERSION}-windows-amd64.exe" .
+          elif [ "${{ runner.os }}" = "macOS" ]; then
+            export CGO_CFLAGS="-mmacosx-version-min=12.0"
+            export CGO_LDFLAGS="-mmacosx-version-min=12.0"
+            export MACOSX_DEPLOYMENT_TARGET="12.0"
+            APP_DIR="dist/macstage/BM GitHub YML GUI.app"
+            mkdir -p "${APP_DIR}/Contents/MacOS" "${APP_DIR}/Contents/Resources"
+            go build -tags "${{ matrix.go-tags }}" -trimpath -ldflags="${{ matrix.ldflags }}" -o "${APP_DIR}/Contents/MacOS/bm-github-yml-gui" .
+            cp "build/darwin/Info.plist" "${APP_DIR}/Contents/Info.plist"
+            sed -i '' "s/0\.1\.0/${VERSION}/g" "${APP_DIR}/Contents/Info.plist"
+            cp "build/darwin/icons.icns" "${APP_DIR}/Contents/Resources/icons.icns"
+            ditto -c -k --sequesterRsrc --keepParent "${APP_DIR}" "dist/release/bm-github-yml-gui-${VERSION}-darwin-arm64.zip"
+          fi
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.artifact-name }}
+          path: dist/release/*
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*
