@@ -57,7 +57,9 @@ let parseTimer: ReturnType<typeof setTimeout> | null = null;
 let watchTimer: ReturnType<typeof setInterval> | null = null;
 let watchingRuns = false;
 let expandedRunDetail: RunDetail | null = null;
+let loadingRunDetailId: number | null = null;
 let activeDiagnosis: FailureDiagnosis | null = null;
+let loadingDiagnoseId: number | null = null;
 
 // DOM elements
 const btnPickFolder = document.getElementById("btn-pick-folder") as HTMLButtonElement;
@@ -89,6 +91,8 @@ const btnBottomPushTags = document.getElementById("btn-bottom-push-tags") as HTM
 const workspaceEl = document.getElementById("workspace") as HTMLDivElement;
 const leftSidebarEl = document.getElementById("left-sidebar") as HTMLElement;
 const rightInspectorEl = document.getElementById("right-inspector") as HTMLElement;
+const resizerLeftEl = document.getElementById("resizer-left") as HTMLButtonElement;
+const resizerRightEl = document.getElementById("resizer-right") as HTMLButtonElement;
 
 const projectNameBadge = document.getElementById("project-name-badge") as HTMLSpanElement;
 const projectAnalysisEl = document.getElementById("project-analysis") as HTMLDivElement;
@@ -1223,7 +1227,9 @@ async function handlePatLogin() {
 
 async function resetAndOpenProjectTabs(analysis: ProjectAnalysis) {
   expandedRunDetail = null;
+  loadingRunDetailId = null;
   activeDiagnosis = null;
+  loadingDiagnoseId = null;
   for (const tab of openTabs) {
     monacoHost.detachDocument(tab.key);
     secondaryMonacoHost.detachDocument(tab.key);
@@ -1719,6 +1725,69 @@ async function refreshRuns() {
   }
 }
 
+function renderRunDetailBlock(runId: number): string {
+  if (loadingRunDetailId === runId) {
+    return `<div class="inspector-card loading-inline"><span class="loading-spinner" aria-hidden="true"></span><span>${escapeHtml(t("runs.loadingStepsInline"))}</span></div>`;
+  }
+  if (expandedRunDetail?.databaseId !== runId) {
+    return "";
+  }
+  const jobsHtml = expandedRunDetail.jobs
+    .map(
+      (j) => `
+    <div style="margin-block-start:4px;">
+      <div class="kv-row">
+        <strong>${escapeHtml(j.name)}</strong>
+        <span class="badge">${escapeHtml(j.conclusion || j.status)}</span>
+      </div>
+      ${j.steps
+        .map(
+          (s) => `
+        <div class="step-row">
+          <span>${s.number}. ${escapeHtml(s.name)}</span>
+          <span class="kv-label">${escapeHtml(s.conclusion || s.status)}</span>
+        </div>`
+        )
+        .join("")}
+    </div>`
+    )
+    .join("");
+  return `<div class="inspector-card" style="margin-block-start:4px;">${jobsHtml || "<span class='empty-hint'>No job details</span>"}</div>`;
+}
+
+function renderRunDiagBlock(runId: number): string {
+  if (loadingDiagnoseId === runId) {
+    return `<div class="inspector-card loading-inline"><span class="loading-spinner" aria-hidden="true"></span><span>${escapeHtml(t("runs.loadingDiagnoseInline"))}</span></div>`;
+  }
+  if (activeDiagnosis?.runId !== runId) {
+    return "";
+  }
+  const hintsHtml = activeDiagnosis.hints
+    .map(
+      (h) => `
+    <div class="diag-item sev-error">
+      <strong>${escapeHtml(h.title)}</strong>
+      <div class="uses-sub">${escapeHtml(h.cause)}</div>
+      <div>Fix: ${escapeHtml(h.suggestion)}</div>
+      <button type="button" class="doc-link-btn" data-doc-url="${escapeHtml(h.docUrl)}">Documentation ↗</button>
+    </div>`
+    )
+    .join("");
+  return `
+    <div class="inspector-card" style="margin-block-start:4px;">
+      <h3>Failure Diagnosis</h3>
+      <div class="uses-sub">${escapeHtml(activeDiagnosis.summary)}</div>
+      ${hintsHtml}
+      <pre class="log-pre">${escapeHtml(activeDiagnosis.failedLog || "No log output.")}</pre>
+    </div>`;
+}
+
+function getRunConclusionClass(run: WorkflowRun): string {
+  if (run.conclusion === "success") return "badge-ok";
+  if (run.conclusion === "failure" || run.conclusion === "cancelled") return "badge-err";
+  return "badge-warn";
+}
+
 function renderRuns(runs: WorkflowRun[]) {
   if (!runs || runs.length === 0) {
     runsBodyEl.innerHTML = `<p class="empty-hint">No GitHub Actions runs found (or repository is not on GitHub yet).</p>`;
@@ -1728,60 +1797,16 @@ function renderRuns(runs: WorkflowRun[]) {
   runsBodyEl.innerHTML = runs
     .map((r) => {
       const stateLabel = r.conclusion || r.status || "unknown";
-      let cls = "badge-warn";
-      if (r.conclusion === "success") {
-        cls = "badge-ok";
-      } else if (r.conclusion === "failure" || r.conclusion === "cancelled") {
-        cls = "badge-err";
-      }
+      const cls = getRunConclusionClass(r);
       const isExpanded = expandedRunDetail?.databaseId === r.databaseId;
+      const isLoadingDetail = loadingRunDetailId === r.databaseId;
+      const isLoadingDiag = loadingDiagnoseId === r.databaseId;
       const isFailed = r.conclusion === "failure";
-
-      let detailHtml = "";
-      if (isExpanded && expandedRunDetail) {
-        const jobsHtml = expandedRunDetail.jobs
-          .map(
-            (j) => `
-          <div style="margin-block-start:4px;">
-            <div class="kv-row">
-              <strong>${escapeHtml(j.name)}</strong>
-              <span class="badge">${escapeHtml(j.conclusion || j.status)}</span>
-            </div>
-            ${j.steps
-              .map(
-                (s) => `
-              <div class="step-row">
-                <span>${s.number}. ${escapeHtml(s.name)}</span>
-                <span class="kv-label">${escapeHtml(s.conclusion || s.status)}</span>
-              </div>`
-              )
-              .join("")}
-          </div>`
-          )
-          .join("");
-        detailHtml = `<div class="inspector-card" style="margin-block-start:4px;">${jobsHtml || "<span class='empty-hint'>No job details</span>"}</div>`;
-      }
-
-      let diagHtml = "";
-      if (activeDiagnosis?.runId === r.databaseId) {
-        const hintsHtml = activeDiagnosis.hints
-          .map(
-            (h) => `
-          <div class="diag-item sev-error">
-            <strong>${escapeHtml(h.title)}</strong>
-            <div class="uses-sub">${escapeHtml(h.cause)}</div>
-            <div>Fix: ${escapeHtml(h.suggestion)}</div>
-            <button type="button" class="doc-link-btn" data-doc-url="${escapeHtml(h.docUrl)}">Documentation ↗</button>
-          </div>`
-          )
-          .join("");
-        diagHtml = `
-          <div class="inspector-card" style="margin-block-start:4px;">
-            <h3>Failure Diagnosis</h3>
-            <div class="uses-sub">${escapeHtml(activeDiagnosis.summary)}</div>
-            ${hintsHtml}
-            <pre class="log-pre">${escapeHtml(activeDiagnosis.failedLog || "No log output.")}</pre>
-          </div>`;
+      let stepsLabel = t("runs.steps");
+      if (isLoadingDetail) {
+        stepsLabel = t("runs.loadingBtn");
+      } else if (isExpanded) {
+        stepsLabel = t("runs.hideSteps");
       }
 
       return `
@@ -1792,51 +1817,39 @@ function renderRuns(runs: WorkflowRun[]) {
         </div>
         <div class="uses-sub">${escapeHtml(r.event)} · ${escapeHtml(r.headBranch)} · #${r.databaseId}</div>
         <div class="quick-create-row" style="margin:0;">
-          <button type="button" class="btn btn-sm" data-run-detail="${r.databaseId}">${isExpanded ? "Hide Steps" : "Steps"}</button>
-          ${isFailed ? `<button type="button" class="btn btn-sm" data-run-diagnose="${r.databaseId}">Diagnose</button>` : ""}
+          <button type="button" class="btn btn-sm" data-run-detail="${r.databaseId}" ${isLoadingDetail ? "disabled" : ""}>${escapeHtml(stepsLabel)}</button>
+          ${isFailed ? `<button type="button" class="btn btn-sm" data-run-diagnose="${r.databaseId}" ${isLoadingDiag ? "disabled" : ""}>${escapeHtml(isLoadingDiag ? t("runs.loadingBtn") : "Diagnose")}</button>` : ""}
           ${isFailed ? `<button type="button" class="btn btn-sm" data-run-rerun="${r.databaseId}">Rerun</button>` : ""}
           ${r.url ? `<button type="button" class="doc-link-btn" data-doc-url="${escapeHtml(r.url)}">GitHub ↗</button>` : ""}
         </div>
-        ${detailHtml}
-        ${diagHtml}
+        ${renderRunDetailBlock(r.databaseId)}
+        ${renderRunDiagBlock(r.databaseId)}
       </div>`;
     })
     .join("");
 
+  bindRunCardActions(runs);
+}
+
+function bindRunCardActions(runs: WorkflowRun[]) {
   runsBodyEl.querySelectorAll<HTMLButtonElement>("[data-run-detail]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = Number(btn.dataset.runDetail);
+      if (loadingRunDetailId === id) return;
       if (expandedRunDetail?.databaseId === id) {
         expandedRunDetail = null;
         renderRuns(runs);
         return;
       }
-      void (async () => {
-        if (!currentProject) return;
-        try {
-          expandedRunDetail = await GitActionsService.GetRunDetail(currentProject.rootPath, id);
-          renderRuns(runs);
-        } catch (err) {
-          setStatus(`Failed to load run #${id}: ${String(err)}`, "error");
-        }
-      })();
+      void loadRunDetailForCard(runs, id);
     });
   });
 
   runsBodyEl.querySelectorAll<HTMLButtonElement>("[data-run-diagnose]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = Number(btn.dataset.runDiagnose);
-      void (async () => {
-        if (!currentProject) return;
-        try {
-          setStatus(`Fetching failed log for run #${id}...`);
-          activeDiagnosis = await GitActionsService.DiagnoseRunFailure(currentProject.rootPath, id);
-          renderRuns(runs);
-          setStatus(`Diagnosed run #${id}`, "ok");
-        } catch (err) {
-          setStatus(`Diagnose failed: ${String(err)}`, "error");
-        }
-      })();
+      if (loadingDiagnoseId === id) return;
+      void loadRunDiagnosisForCard(runs, id);
     });
   });
 
@@ -1857,6 +1870,40 @@ function renderRuns(runs: WorkflowRun[]) {
   });
 
   wireDocButtons(runsBodyEl);
+}
+
+async function loadRunDetailForCard(runs: WorkflowRun[], id: number) {
+  if (!currentProject) return;
+  loadingRunDetailId = id;
+  expandedRunDetail = null;
+  renderRuns(runs);
+  setStatus(t("runs.loadingStepsStatus", { id }));
+  try {
+    expandedRunDetail = await GitActionsService.GetRunDetail(currentProject.rootPath, id);
+    setStatus(`Loaded steps for run #${id}`, "ok");
+  } catch (err) {
+    setStatus(`Failed to load run #${id}: ${String(err)}`, "error");
+  } finally {
+    loadingRunDetailId = null;
+    renderRuns(runs);
+  }
+}
+
+async function loadRunDiagnosisForCard(runs: WorkflowRun[], id: number) {
+  if (!currentProject) return;
+  loadingDiagnoseId = id;
+  activeDiagnosis = null;
+  renderRuns(runs);
+  setStatus(`Fetching failed log for run #${id}...`);
+  try {
+    activeDiagnosis = await GitActionsService.DiagnoseRunFailure(currentProject.rootPath, id);
+    setStatus(`Diagnosed run #${id}`, "ok");
+  } catch (err) {
+    setStatus(`Diagnose failed: ${String(err)}`, "error");
+  } finally {
+    loadingDiagnoseId = null;
+    renderRuns(runs);
+  }
 }
 
 async function checkAndCommitWorkflows() {
@@ -2136,6 +2183,12 @@ async function pushAllTagsFromTerminal() {
   }
 }
 
+function setActiveTerminalQuickButton(activeBtn: HTMLButtonElement | null) {
+  bottomTerminalEl.querySelectorAll<HTMLButtonElement>("[data-term-quick]").forEach((btn) => {
+    btn.setAttribute("aria-pressed", btn === activeBtn ? "true" : "false");
+  });
+}
+
 function initTerminalUI() {
   terminalOutputEl.textContent = t("terminal.welcome");
 
@@ -2155,13 +2208,21 @@ function initTerminalUI() {
   });
   btnTermClear.addEventListener("click", () => {
     terminalOutputEl.textContent = "";
+    setActiveTerminalQuickButton(null);
   });
 
-  btnTermPushTags.addEventListener("click", () => void pushAllTagsFromTerminal());
-  btnBottomPushTags.addEventListener("click", () => void pushAllTagsFromTerminal());
+  btnTermPushTags.addEventListener("click", () => {
+    setActiveTerminalQuickButton(btnTermPushTags);
+    void pushAllTagsFromTerminal();
+  });
+  btnBottomPushTags.addEventListener("click", () => {
+    setActiveTerminalQuickButton(btnTermPushTags);
+    void pushAllTagsFromTerminal();
+  });
 
   bottomTerminalEl.querySelectorAll<HTMLButtonElement>("[data-term-cmd]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      setActiveTerminalQuickButton(btn);
       const cmd = btn.dataset.termCmd;
       if (cmd) {
         void runTerminalCommand(cmd);
@@ -2171,6 +2232,7 @@ function initTerminalUI() {
 
   terminalFormEl.addEventListener("submit", (e) => {
     e.preventDefault();
+    setActiveTerminalQuickButton(null);
     const cmd = terminalInputEl.value;
     terminalInputEl.value = "";
     void runTerminalCommand(cmd);
@@ -2288,9 +2350,98 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+const DEFAULT_LEFT_WIDTH = 300;
+const DEFAULT_RIGHT_WIDTH = 320;
+const MIN_PANEL_WIDTH = 200;
+const MIN_CENTER_WIDTH = 220;
+
+function applySidebarWidth(side: "left" | "right", requested: number): number {
+  const otherEl = side === "left" ? rightInspectorEl : leftSidebarEl;
+  const otherVisible = !otherEl.hidden && otherEl.offsetParent !== null;
+  const otherWidth = otherVisible ? otherEl.getBoundingClientRect().width : 0;
+  const total = workspaceEl.clientWidth || window.innerWidth;
+  const maxAllowed = Math.max(MIN_PANEL_WIDTH, Math.min(620, total - otherWidth - MIN_CENTER_WIDTH));
+  const clamped = Math.round(Math.max(MIN_PANEL_WIDTH, Math.min(maxAllowed, requested)));
+  const cssVar = side === "left" ? "--left-panel-width" : "--right-panel-width";
+  workspaceEl.style.setProperty(cssVar, `${clamped}px`);
+  return clamped;
+}
+
+function wireSidebarResizer(handle: HTMLButtonElement, side: "left" | "right", defaultWidth: number) {
+  const storageKey = side === "left" ? "bm.leftWidth" : "bm.rightWidth";
+  const panelEl = side === "left" ? leftSidebarEl : rightInspectorEl;
+  let dragging = false;
+  let startX = 0;
+  let startWidth = defaultWidth;
+  let currentWidth = defaultWidth;
+
+  const stopDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove("is-resizing");
+    document.body.classList.remove("is-resizing-panels");
+    localStorage.setItem(storageKey, String(currentWidth));
+    layoutEditors();
+  };
+
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || panelEl.hidden) return;
+    e.preventDefault();
+    dragging = true;
+    startX = e.clientX;
+    startWidth = panelEl.getBoundingClientRect().width || defaultWidth;
+    currentWidth = startWidth;
+    handle.classList.add("is-resizing");
+    document.body.classList.add("is-resizing-panels");
+    handle.setPointerCapture(e.pointerId);
+  });
+
+  handle.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    const next = side === "left" ? startWidth + dx : startWidth - dx;
+    currentWidth = applySidebarWidth(side, next);
+    layoutEditors();
+  });
+
+  handle.addEventListener("pointerup", stopDrag);
+  handle.addEventListener("pointercancel", stopDrag);
+
+  handle.addEventListener("dblclick", () => {
+    currentWidth = applySidebarWidth(side, defaultWidth);
+    localStorage.setItem(storageKey, String(currentWidth));
+    layoutEditors();
+  });
+
+  handle.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const step = (e.key === "ArrowRight" ? 1 : -1) * (side === "left" ? 16 : -16);
+    const cur = panelEl.getBoundingClientRect().width || defaultWidth;
+    currentWidth = applySidebarWidth(side, cur + step);
+    localStorage.setItem(storageKey, String(currentWidth));
+    layoutEditors();
+  });
+}
+
+function initPanelResizers() {
+  const savedLeft = Number(localStorage.getItem("bm.leftWidth"));
+  const savedRight = Number(localStorage.getItem("bm.rightWidth"));
+  if (Number.isFinite(savedLeft) && savedLeft >= MIN_PANEL_WIDTH) {
+    applySidebarWidth("left", savedLeft);
+  }
+  if (Number.isFinite(savedRight) && savedRight >= MIN_PANEL_WIDTH) {
+    applySidebarWidth("right", savedRight);
+  }
+  wireSidebarResizer(resizerLeftEl, "left", DEFAULT_LEFT_WIDTH);
+  wireSidebarResizer(resizerRightEl, "right", DEFAULT_RIGHT_WIDTH);
+  window.addEventListener("resize", () => layoutEditors());
+}
+
 setCurrentLanguage(appSettings.language);
 initSettingsUI();
 initTerminalUI();
+initPanelResizers();
 enhanceAllSelects();
 applyStaticTranslations();
 applyAllAppearance(false);

@@ -168,6 +168,10 @@
                 </section>
             </aside>
 
+            <button type="button" id="resizer-left" class="panel-resizer"
+                data-i18n-title="layout.resizeLeft" data-i18n-aria-label="layout.resizeLeft"
+                title="Drag to resize left panel (double-click to reset)" aria-label="Resize left panel"></button>
+
             <main class="editor-pane" aria-label="Editor">
                 <div class="tabs-bar">
                     <div id="editor-tablist" class="tablist" role="tablist" aria-label="Open files"></div>
@@ -250,6 +254,10 @@
                 </div>
             </main>
 
+            <button type="button" id="resizer-right" class="panel-resizer"
+                data-i18n-title="layout.resizeRight" data-i18n-aria-label="layout.resizeRight"
+                title="Drag to resize right panel (double-click to reset)" aria-label="Resize right panel"></button>
+
             <aside id="right-inspector" class="inspector" aria-label="Workflow tools">
                 <div class="side-tabs" role="tablist" aria-label="Right panel views">
                     <button type="button" id="rtab-inspector" class="side-tab-btn" role="tab" aria-selected="true" data-i18n="inspector.tab.inspector">
@@ -322,7 +330,7 @@
                         </div>
                         <div id="gh-switch-row" class="gh-switch-row" hidden>
                             <select id="gh-account-select" class="compact-input" aria-label="Switch gh account"></select>
-                            <button type="button" id="btn-gh-switch" class="btn btn-sm btn-primary" data-i18n="runs.ghSwitch">
+                            <button type="button" id="btn-gh-switch" class="btn btn-primary gh-switch-btn" data-i18n="runs.ghSwitch">
                                 Switch
                             </button>
                         </div>
@@ -422,7 +430,8 @@
                     <span id="terminal-cwd" class="badge badge-muted" data-i18n="terminal.noProject">No project opened</span>
                 </div>
                 <div class="terminal-actions">
-                    <button type="button" id="btn-term-push-tags" class="btn btn-sm btn-term-action"
+                    <button type="button" id="btn-term-push-tags" class="btn btn-sm btn-term-quick"
+                        data-term-quick aria-pressed="false"
                         data-i18n-title="terminal.pushTags.title" title="Push all local tags to remote (git push --tags)">
                         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                             <path d="M2 7.5V2.8A.8.8 0 0 1 2.8 2h4.7l6.2 6.2a1 1 0 0 1 0 1.4l-4.1 4.1a1 1 0 0 1-1.4 0L2 7.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
@@ -430,8 +439,8 @@
                         </svg>
                         <span data-i18n="terminal.pushTags">git push --tags</span>
                     </button>
-                    <button type="button" class="btn btn-sm" data-term-cmd="git status">git status</button>
-                    <button type="button" class="btn btn-sm" data-term-cmd="git tag -l --sort=-creatordate">git tag</button>
+                    <button type="button" class="btn btn-sm btn-term-quick" data-term-quick data-term-cmd="git status" aria-pressed="false">git status</button>
+                    <button type="button" class="btn btn-sm btn-term-quick" data-term-quick data-term-cmd="git tag -l --sort=-creatordate" aria-pressed="false">git tag</button>
                     <button type="button" id="btn-term-clear" class="btn btn-sm" data-i18n="terminal.clear">Clear</button>
                     <button type="button" id="btn-term-close" class="btn btn-sm"
                         data-i18n-title="terminal.close.title" title="Close Terminal Panel (Ctrl+J)" aria-label="Close Terminal Panel">
